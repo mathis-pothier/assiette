@@ -238,7 +238,27 @@ function balanceCardHtml(profile, mealKcal, typeId) {
 /** Met à jour la carte bilan (saisie en direct). */
 function updateBalanceCard(mealKcal, typeId) {
   const card = document.getElementById("balance");
-  if (card) card.outerHTML = balanceCardHtml(getActiveProfile(), mealKcal, typeId);
+  if (!card) return;
+  const tpl = document.createElement("template");
+  tpl.innerHTML = balanceCardHtml(getActiveProfile(), mealKcal, typeId).trim();
+  const next = tpl.content.firstElementChild;
+  // Même type de carte : mise à jour sur place pour que l'anneau et la barre s'animent.
+  if (card.classList.contains("balance") && next.classList.contains("balance")) {
+    const q = (root, s) => root.querySelector(s);
+    q(card, ".balance-title").innerHTML = q(next, ".balance-title").innerHTML;
+    const oldCols = card.querySelectorAll(".bcol"), newCols = next.querySelectorAll(".bcol");
+    oldCols.forEach((c, i) => { c.innerHTML = newCols[i].innerHTML; });
+    const fg = q(card, ".ring-fg"), nfg = q(next, ".ring-fg");
+    fg.setAttribute("stroke-dashoffset", nfg.getAttribute("stroke-dashoffset"));
+    fg.setAttribute("class", nfg.getAttribute("class"));
+    q(card, ".ring-center").innerHTML = q(next, ".ring-center").innerHTML;
+    const bar = q(card, ".bar-fill"), nbar = q(next, ".bar-fill");
+    bar.className = nbar.className;
+    bar.style.width = nbar.style.width;
+    q(card, ".bar-l").innerHTML = q(next, ".bar-l").innerHTML;
+  } else {
+    card.replaceWith(next);
+  }
 }
 
 /** Sélecteur du type de repas (éditeur). */
@@ -648,6 +668,12 @@ function render() {
   else if (r.name === "list") renderList();
   else if (r.name === "detail") renderDetail(r.id);
   else if (r.name === "profiles") renderProfiles();
+  // Animation d'entrée (uniquement lors d'un changement d'écran).
+  const screen = $app.querySelector(".screen");
+  if (screen) {
+    screen.classList.add("enter");
+    setTimeout(() => screen.classList.remove("enter"), 900);
+  }
   window.scrollTo(0, 0);
 }
 
@@ -886,7 +912,13 @@ function updateEditorTotals() {
   }
   const t = computeTotals(d.items);
   const tv = document.getElementById("total-v");
-  if (tv) tv.textContent = `${fmtKcal(t.total)} kcal`;
+  if (tv) {
+    const txt = `${fmtKcal(t.total)} kcal`;
+    if (tv.textContent !== txt) {
+      tv.textContent = txt;
+      tv.classList.remove("bump"); void tv.offsetWidth; tv.classList.add("bump");
+    }
+  }
   const profile = getActiveProfile();
   const rv = document.getElementById("rest-v");
   if (profile && rv) {
@@ -959,7 +991,9 @@ function addFood(f) {
   renderEditor();
   const input = $app.querySelector(`[data-qty="${CSS.escape(item.key)}"]`);
   if (input) {
-    input.closest(".ingredient").scrollIntoView({ block: "center" });
+    const card = input.closest(".ingredient");
+    card.classList.add("just-added");
+    card.scrollIntoView({ block: "center" });
     input.focus();
     input.select();
   }

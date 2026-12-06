@@ -1,6 +1,6 @@
 // Service worker : met l'application et les données en cache pour un
 // fonctionnement hors ligne. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = "assiette-v6";
+const VERSION = "assiette-v7";
 const FILES = [
   "./",
   "./index.html",
