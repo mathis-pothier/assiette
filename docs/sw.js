@@ -1,6 +1,6 @@
 // Service worker : met l'application et les données en cache pour un
 // fonctionnement hors ligne. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = "assiette-v7";
+const VERSION = "assiette-v8";
 const FILES = [
   "./",
   "./index.html",
@@ -14,7 +14,7 @@ const FILES = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
